@@ -1,7 +1,7 @@
 {
   "name": "telegram-report-bot",
-  "version": "1.1.0",
-  "description": "Telegram Report Bot with live HTML status dashboard for Render.",
+  "version": "1.2.0",
+  "description": "LA CONNECT LN Telegram Report Bot with live HTML status dashboard.",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"

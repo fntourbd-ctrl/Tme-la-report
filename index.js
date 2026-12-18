@@ -14,7 +14,7 @@ if (!BOT_TOKEN || !ADMIN_CHAT_ID) {
 }
 
 const startedAt = Date.now();
-let botInfo = { username: "Checking...", first_name: "Telegram Report Bot" };
+let botInfo = { username: "Checking...", first_name: "LA CONNECT LN" };
 let totalReports = 0;
 let isBotOnline = false;
 
@@ -36,7 +36,6 @@ bot.on("polling_error", (err) => {
   console.error("Polling error:", err.message);
 });
 
-// Built-in HTTP server for Render + live status HTML page
 const server = http.createServer((req, res) => {
   if (req.url === "/status") {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
@@ -67,12 +66,10 @@ server.listen(PORT, () => {
   console.log(`Status server running on port ${PORT}`);
 });
 
-// Telegram Bot Handlers
-bot.onText(/\/start/, (msg) => {
-  const chatId = msg.chat.id;
-  bot.sendMessage(
+function sendStartMenu(chatId) {
+  return bot.sendMessage(
     chatId,
-    "স্বাগতম! সমস্যা বা স্ক্যাম/রুল ভায়োলেশন জানাতে নিচের বাটনে চাপ দিন:",
+    "LA CONNECT LN — Report Center\nনিচের বাটনে চাপ দিয়ে রিপোর্ট বা নিয়মাবলি দেখুন:",
     {
       reply_markup: {
         inline_keyboard: [
@@ -82,19 +79,34 @@ bot.onText(/\/start/, (msg) => {
       }
     }
   );
+}
+
+bot.onText(/\/start/, (msg) => {
+  sendStartMenu(msg.chat.id);
 });
 
 bot.on("callback_query", async (query) => {
   const chatId = query.message.chat.id;
+  await bot.answerCallbackQuery(query.id);
+
   if (query.data === "rules") {
-    await bot.answerCallbackQuery(query.id);
     return bot.sendMessage(
       chatId,
-      "১. মিথ্যা বা স্প্যাম রিপোর্ট করলে ব্লক করা হবে।\n২. টার্গেট ইউজারনেম/UID এবং পরিষ্কার প্রমাণ দিন।"
+      "১. মিথ্যা বা স্প্যাম রিপোর্ট করলে ব্লক করা হবে।\n২. টার্গেট ইউজারনেম/UID এবং পরিষ্কার প্রমাণ দিন।",
+      {
+        reply_markup: {
+          inline_keyboard: [[{ text: "🏠 মেনুতে ফিরুন", callback_data: "back_menu" }]]
+        }
+      }
     );
   }
+
+  if (query.data === "back_menu") {
+    userState.delete(chatId);
+    return sendStartMenu(chatId);
+  }
+
   if (query.data === "new_report") {
-    await bot.answerCallbackQuery(query.id);
     userState.set(chatId, { step: "target" });
     return bot.sendMessage(
       chatId,
@@ -107,7 +119,10 @@ bot.on("message", async (msg) => {
   if (!msg.text || msg.text.startsWith("/")) return;
   const chatId = msg.chat.id;
   const state = userState.get(chatId);
-  if (!state) return;
+
+  if (!state) {
+    return sendStartMenu(chatId);
+  }
 
   if (state.step === "target") {
     state.target = msg.text.trim();
@@ -118,6 +133,7 @@ bot.on("message", async (msg) => {
 
   if (state.step === "reason") {
     const reportData = {
+      app: "LA CONNECT LN",
       reporterId: msg.from.id,
       reporterName: msg.from.username ? `@${msg.from.username}` : msg.from.first_name,
       target: state.target,
@@ -130,7 +146,7 @@ bot.on("message", async (msg) => {
 
     await bot.sendMessage(
       ADMIN_CHAT_ID,
-      `🚨 *নতুন রিপোর্ট এসেছে*\n\n` +
+      `🚨 *LA CONNECT LN — নতুন রিপোর্ট*\n\n` +
         `• রিপোর্টার: ${reportData.reporterName} (\`${reportData.reporterId}\`)\n` +
         `• টার্গেট: \`${reportData.target}\`\n` +
         `• কারণ: ${reportData.reason}\n` +
@@ -150,6 +166,14 @@ bot.on("message", async (msg) => {
       }
     }
 
-    return bot.sendMessage(chatId, "✅ আপনার রিপোর্ট অ্যাডমিনের কাছে পাঠানো হয়েছে।");
+    return bot.sendMessage(
+      chatId,
+      "✅ আপনার রিপোর্ট LA CONNECT LN অ্যাডমিনের কাছে পাঠানো হয়েছে।",
+      {
+        reply_markup: {
+          inline_keyboard: [[{ text: "🏠 আবার মেনুতে যান", callback_data: "back_menu" }]]
+        }
+      }
+    );
   }
 });
