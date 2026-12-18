@@ -1,7 +1,7 @@
 {
   "name": "telegram-report-bot",
-  "version": "1.0.0",
-  "description": "Telegram Report Bot for collecting user reports, forwarding to admin chat, and optionally saving to Firebase Realtime Database.",
+  "version": "1.1.0",
+  "description": "Telegram Report Bot with live HTML status dashboard for Render.",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"

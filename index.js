@@ -1,17 +1,73 @@
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
 const TelegramBot = require("node-telegram-bot-api");
 
+const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN;
-const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID; // আপনার অ্যাডমিন গ্রুপ বা চ্যাট ID
-const FIREBASE_DB_URL = process.env.FIREBASE_DB_URL || ""; // ঐচ্ছিক: https://xxx.firebaseio.com
+const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID;
+const FIREBASE_DB_URL = process.env.FIREBASE_DB_URL || "";
 
 if (!BOT_TOKEN || !ADMIN_CHAT_ID) {
   console.error("BOT_TOKEN এবং ADMIN_CHAT_ID Environment Variable সেট করুন।");
   process.exit(1);
 }
 
+const startedAt = Date.now();
+let botInfo = { username: "Checking...", first_name: "Telegram Report Bot" };
+let totalReports = 0;
+let isBotOnline = false;
+
 const bot = new TelegramBot(BOT_TOKEN, { polling: true });
 const userState = new Map();
 
+bot.getMe()
+  .then((me) => {
+    botInfo = me;
+    isBotOnline = true;
+    console.log(`Bot online: @${me.username}`);
+  })
+  .catch((err) => {
+    isBotOnline = false;
+    console.error("Bot getMe error:", err.message);
+  });
+
+bot.on("polling_error", (err) => {
+  console.error("Polling error:", err.message);
+});
+
+// Built-in HTTP server for Render + live status HTML page
+const server = http.createServer((req, res) => {
+  if (req.url === "/status") {
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    return res.end(
+      JSON.stringify({
+        online: isBotOnline,
+        botName: botInfo.first_name,
+        username: botInfo.username,
+        uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
+        totalReports,
+        timestamp: new Date().toISOString()
+      })
+    );
+  }
+
+  const htmlPath = path.join(__dirname, "index.html");
+  fs.readFile(htmlPath, (err, data) => {
+    if (err) {
+      res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+      return res.end("index.html not found");
+    }
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(data);
+  });
+});
+
+server.listen(PORT, () => {
+  console.log(`Status server running on port ${PORT}`);
+});
+
+// Telegram Bot Handlers
 bot.onText(/\/start/, (msg) => {
   const chatId = msg.chat.id;
   bot.sendMessage(
@@ -70,8 +126,8 @@ bot.on("message", async (msg) => {
     };
 
     userState.delete(chatId);
+    totalReports += 1;
 
-    // অ্যাডমিন চ্যানেল/গ্রুপে রিপোর্ট পাঠানো
     await bot.sendMessage(
       ADMIN_CHAT_ID,
       `🚨 *নতুন রিপোর্ট এসেছে*\n\n` +
@@ -82,7 +138,6 @@ bot.on("message", async (msg) => {
       { parse_mode: "Markdown" }
     );
 
-    // ঐচ্ছিক: Firebase Realtime Database-এ সংরক্ষণ
     if (FIREBASE_DB_URL) {
       try {
         await fetch(`${FIREBASE_DB_URL}/reports.json`, {

@@ -1,13 +1,14 @@
-# Telegram Report Bot
+# Telegram Report Bot (with Live HTML Status Page)
 
-এই Node.js বটটি দিয়ে ইউজারদের রিপোর্ট সংগ্রহ করে অ্যাডমিন গ্রুপ/চ্যানেলে পাঠানো যাবে এবং চাইলে Firebase Realtime Database-এ সেভ করা যাবে।
+## Files
+- `index.js`: Node.js Telegram bot + built-in HTTP server (serves `index.html` and `/status`).
+- `index.html`: Dark-mode glassmorphism live status dashboard.
+- `package.json`: Project config and dependencies.
 
-## Render-এ ডিপ্লয় করার নিয়ম
-1. **BotFather** থেকে নতুন বটের `BOT_TOKEN` নিন।
-2. আপনার অ্যাডমিন গ্রুপ বা চ্যাট ID (`ADMIN_CHAT_ID`) সংগ্রহ করুন।
-3. এই ফাইলগুলো একটি GitHub Repo-তে আপলোড করুন।
-4. **Render**-এ নতুন Web Service / Background Worker খুলে Environment Variables সেট করুন:
+## Deploy on Render
+1. GitHub repo-te sob file upload korun.
+2. Render-e **Web Service** create kore Environment Variables set korun:
    - `BOT_TOKEN`
    - `ADMIN_CHAT_ID`
-   - `FIREBASE_DB_URL` (ঐচ্ছিক)
-5. Deploy হলে বটকে `/start` দিয়ে টেস্ট করুন।
+   - `FIREBASE_DB_URL` (optional)
+3. Deploy hoye gele Render-er live URL browser-e open korlei dekhte paben bot **ONLINE** ase kina.
