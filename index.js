@@ -69,11 +69,11 @@ server.listen(PORT, () => {
 function sendStartMenu(chatId) {
   return bot.sendMessage(
     chatId,
-    "LA CONNECT LN — Report Center\nনিচের বাটনে চাপ দিয়ে রিপোর্ট বা নিয়মাবলি দেখুন:",
+    "LA CONNECT LN — Feedback & Report Center\nঅ্যাপে কী আপডেট করলে বা কীভাবে করলে ভালো হবে, নিচের বাটনে চাপ দিয়ে জানান:",
     {
       reply_markup: {
         inline_keyboard: [
-          [{ text: "📢 নতুন রিপোর্ট জমা দিন", callback_data: "new_report" }],
+          [{ text: "💡 আপডেট / উন্নতির আইডিয়া দিন", callback_data: "new_report" }],
           [{ text: "ℹ️ নিয়মাবলি", callback_data: "rules" }]
         ]
       }
@@ -92,7 +92,7 @@ bot.on("callback_query", async (query) => {
   if (query.data === "rules") {
     return bot.sendMessage(
       chatId,
-      "১. মিথ্যা বা স্প্যাম রিপোর্ট করলে ব্লক করা হবে।\n২. টার্গেট ইউজারনেম/UID এবং পরিষ্কার প্রমাণ দিন।",
+      "১. LA CONNECT LN অ্যাপের কোন অংশে আপডেট চান তা পরিষ্কারভাবে লিখুন।\n২. স্প্যাম বা অপ্রাসঙ্গিক মেসেজ এড়িয়ে চলুন।",
       {
         reply_markup: {
           inline_keyboard: [[{ text: "🏠 মেনুতে ফিরুন", callback_data: "back_menu" }]]
@@ -107,10 +107,10 @@ bot.on("callback_query", async (query) => {
   }
 
   if (query.data === "new_report") {
-    userState.set(chatId, { step: "target" });
+    userState.set(chatId, { step: "area" });
     return bot.sendMessage(
       chatId,
-      "কার বা কোন আইডির বিরুদ্ধে রিপোর্ট করতে চান? (Username, UID বা লিংক লিখুন)"
+      "অ্যাপে কী আপডেট করলে ভালো হবে? (কোন ফিচার, UI/ডিজাইন বা সেকশনে পরিবর্তন চান তা লিখুন)"
     );
   }
 });
@@ -124,20 +124,24 @@ bot.on("message", async (msg) => {
     return sendStartMenu(chatId);
   }
 
-  if (state.step === "target") {
-    state.target = msg.text.trim();
-    state.step = "reason";
+  if (state.step === "area") {
+    state.area = msg.text.trim();
+    state.step = "details";
     userState.set(chatId, state);
-    return bot.sendMessage(chatId, "রিপোর্টের কারণ সংক্ষেপে লিখুন:");
+    return bot.sendMessage(
+      chatId,
+      "কীভাবে করলে সবচেয়ে ভালো হবে তা বিস্তারিত লিখুন:"
+    );
   }
 
-  if (state.step === "reason") {
+  if (state.step === "details") {
     const reportData = {
       app: "LA CONNECT LN",
+      type: "app_update_suggestion",
       reporterId: msg.from.id,
       reporterName: msg.from.username ? `@${msg.from.username}` : msg.from.first_name,
-      target: state.target,
-      reason: msg.text.trim(),
+      updateArea: state.area,
+      suggestion: msg.text.trim(),
       createdAt: new Date().toISOString()
     };
 
@@ -146,10 +150,10 @@ bot.on("message", async (msg) => {
 
     await bot.sendMessage(
       ADMIN_CHAT_ID,
-      `🚨 *LA CONNECT LN — নতুন রিপোর্ট*\n\n` +
-        `• রিপোর্টার: ${reportData.reporterName} (\`${reportData.reporterId}\`)\n` +
-        `• টার্গেট: \`${reportData.target}\`\n` +
-        `• কারণ: ${reportData.reason}\n` +
+      `💡 *LA CONNECT LN — নতুন আপডেট সাজেশন*\n\n` +
+        `• পাঠানো ব্যক্তি: ${reportData.reporterName} (\`${reportData.reporterId}\`)\n` +
+        `• কী আপডেট চান: ${reportData.updateArea}\n` +
+        `• কীভাবে করলে ভালো হবে: ${reportData.suggestion}\n` +
         `• সময়: ${reportData.createdAt}`,
       { parse_mode: "Markdown" }
     );
@@ -168,7 +172,7 @@ bot.on("message", async (msg) => {
 
     return bot.sendMessage(
       chatId,
-      "✅ আপনার রিপোর্ট LA CONNECT LN অ্যাডমিনের কাছে পাঠানো হয়েছে।",
+      "✅ ধন্যবাদ! আপনার আপডেট আইডিয়া LA CONNECT LN অ্যাডমিনের কাছে পাঠানো হয়েছে।",
       {
         reply_markup: {
           inline_keyboard: [[{ text: "🏠 আবার মেনুতে যান", callback_data: "back_menu" }]]
